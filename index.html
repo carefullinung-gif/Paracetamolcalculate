@@ -1,0 +1,185 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Para Calculator - KID-D Vax</title>
+    <style>
+        :root {
+            --primary: #ff85a1;
+            --secondary: #ffb3c1;
+            --bg: #fffcfd;
+            --text: #2d3436;
+        }
+        body {
+            font-family: 'Kanit', sans-serif;
+            background-color: #fef1f3;
+            color: var(--text);
+            display: flex;
+            justify-content: center;
+            padding: 15px;
+        }
+        .container {
+            background: white;
+            padding: 25px;
+            border-radius: 25px;
+            box-shadow: 0 10px 30px rgba(255, 133, 161, 0.2);
+            width: 100%;
+            max-width: 450px;
+            border-top: 10px solid var(--primary);
+        }
+        h2 { text-align: center; color: var(--primary); margin-bottom: 5px; }
+        .subtitle { text-align: center; font-size: 13px; color: #636e72; margin-bottom: 25px; }
+        
+        .form-group { margin-bottom: 18px; }
+        label { display: block; margin-bottom: 8px; font-weight: 600; font-size: 15px; }
+        input, select {
+            width: 100%;
+            padding: 14px;
+            border: 2px solid #f0f0f0;
+            border-radius: 12px;
+            font-size: 16px;
+            box-sizing: border-box;
+            outline: none;
+            transition: 0.3s;
+        }
+        input:focus, select:focus { border-color: var(--primary); background: #fffafa; }
+
+        .result-area { display: none; margin-top: 25px; animation: slideUp 0.4s ease-out; }
+        @keyframes slideUp { from { transform: translateY(10px); opacity: 0; } to { transform: translateY(0); opacity: 1; } }
+
+        .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+        .box { padding: 18px; border-radius: 15px; text-align: center; }
+        .min { background: #e6fffa; color: #008767; border: 1px solid #b2f5ea; }
+        .max { background: #fff5f5; color: #c53030; border: 1px solid #feb2b2; }
+        
+        .val { font-size: 32px; font-weight: 800; display: block; }
+        .unit { font-size: 14px; font-weight: 400; }
+
+        .dosage-info {
+            background: #e1f5fe;
+            padding: 15px;
+            border-radius: 12px;
+            margin-top: 20px;
+            font-size: 14px;
+            color: #01579b;
+            border-left: 5px solid #03a9f4;
+            line-height: 1.6;
+        }
+        .disclaimer {
+            background: #f8f9fa;
+            padding: 15px;
+            border-radius: 12px;
+            margin-top: 20px;
+            font-size: 12px;
+            color: #6c757d;
+            text-align: justify;
+            border: 1px solid #eee;
+        }
+    </style>
+    <link href="https://fonts.googleapis.com/css2?family=Kanit:wght@300;400;600;800&display=swap" rel="stylesheet">
+</head>
+<body>
+
+<div class="container">
+    <h2>Paracetamol Calculator</h2>
+    <p class="subtitle">การคำนวนการให้ยาพาราเซตามอลเบื้องต้น</p>
+    
+    <div class="form-group">
+        <label>น้ำหนักตัว (กิโลกรัม):</label>
+        <input type="number" id="weight" step="0.1" placeholder="ระบุน้ำหนัก..." oninput="calculate()">
+    </div>
+
+    <div class="form-group">
+        <label>ชนิดของยาที่ใช้:</label>
+        <select id="medType" onchange="calculate()">
+            <option value="drops">Paracetamol Drops (100 mg/1ml)</option>
+            <option value="syr120">Paracetamol Syrup (120 mg/5ml)</option>
+            <option value="syr250">Paracetamol Syrup  (250 mg/5ml)</option>
+            <option value="tab325">Paracetamol Tablet (325 mg)</option>
+            <option value="tab500">Paracetamol Tablet (500 mg)</option>
+        </select>
+    </div>
+
+    <div id="resultArea" class="result-area">
+        <div class="grid">
+            <div class="box min">
+                <span class="unit">ขนาดยาขั้นต่ำ</span>
+                <span class="val" id="minVal">0</span>
+                <span class="unit" id="unitMin">ml</span>
+            </div>
+            <div class="box max">
+                <span class="unit">ขนาดยาสูงสุด</span>
+                <span class="val" id="maxVal">0</span>
+                <span class="unit" id="unitMax">ml</span>
+            </div>
+        </div>
+
+        <div class="dosage-info">
+            ✅ <b>คำแนะนำการรับประทาน:</b><br>
+            • รับประทานทุก 4-6 ชั่วโมง (เมื่อมีไข้หรือปวด)<br>
+            • ห้ามทานเกิน 5 ครั้งในรอบ 24 ชั่วโมง<br>
+            • <b>หากอาการไม่ดีขึ้นควรมาพบแพทย์ทันที</b>
+        </div>
+
+        <div class="disclaimer">
+            <b>หมายเหตุ:</b> Application นี้ถูกสร้างขึ้นมาเพื่อใช้ในการคำนวณยาเบื้องต้นเท่านั้น กรุณาตรวจสอบขนาดยากับแพทย์หรือเภสัชกร และอ่านฉลากยาก่อนให้ยาทุกครั้ง
+        </div>
+    </div>
+</div>
+
+<script>
+    function calculate() {
+        const w = parseFloat(document.getElementById('weight').value);
+        const type = document.getElementById('medType').value;
+        const resArea = document.getElementById('resultArea');
+        
+        if (w > 0 && w < 150) {
+            let min, max, unit, precision;
+            
+            switch(type) {
+                case 'drops':
+                    min = (w * 10) / 100;
+                    max = (w * 15) / 100;
+                    unit = 'มล. (ml)';
+                    precision = 2;
+                    break;
+                case 'syr120':
+                    min = (w * 10) / (120 / 5);
+                    max = (w * 15) / (120 / 5);
+                    unit = 'มล. (ml)';
+                    precision = 1;
+                    break;
+                case 'syr250':
+                    min = (w * 10) / (250 / 5);
+                    max = (w * 15) / (250 / 5);
+                    unit = 'มล. (ml)';
+                    precision = 1;
+                    break;
+                case 'tab325':
+                    min = (w * 10) / 325;
+                    max = (w * 15) / 325;
+                    unit = 'เม็ด';
+                    precision = 1;
+                    break;
+                case 'tab500':
+                    min = (w * 10) / 500;
+                    max = (w * 15) / 500;
+                    unit = 'เม็ด';
+                    precision = 1;
+                    break;
+            }
+            
+            document.getElementById('minVal').innerText = min.toFixed(precision);
+            document.getElementById('maxVal').innerText = max.toFixed(precision);
+            document.getElementById('unitMin').innerText = unit;
+            document.getElementById('unitMax').innerText = unit;
+            resArea.style.display = 'block';
+        } else {
+            resArea.style.display = 'none';
+        }
+    }
+</script>
+
+</body>
+</html>
